@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Uploader - Share Files & Code</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+    <style>
+        .copied-tooltip {
+            position: absolute;
+            top: -30px;
+            left: 50%;
+            transform: translateX(-50%);
+            background-color: #10b981;
+            color: white;
+            padding: 4px 12px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 600;
+            white-space: nowrap;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.2s;
+        }
+        .copied-tooltip.show {
+            opacity: 1;
+        }
+        .copied-tooltip::after {
+            content: '';
+            position: absolute;
+            bottom: -4px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 0;
+            height: 0;
+            border-left: 4px solid transparent;
+            border-right: 4px solid transparent;
+            border-top: 4px solid #10b981;
+        }
+    </style>
+</head>
+<body class="bg-gray-900 text-gray-100 min-h-screen">
+    <nav class="bg-gray-800 border-b border-gray-700">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <div class="flex items-center">
+                    <h1 class="text-2xl font-bold text-blue-400">📤 Uploader</h1>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <a href="/mine" class="text-gray-300 hover:text-white px-3 py-2 rounded-md text-sm font-medium">My Uploads</a>
+                    <a href="/admin/login" class="text-gray-300 hover:text-white px-3 py-2 rounded-md text-sm font-medium">Admin</a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <main class="max-w-5xl mx-auto px-4 py-12">
+        <div class="text-center mb-12">
+            <h2 class="text-4xl font-bold mb-4">Share Files & Code Instantly</h2>
+            <p class="text-gray-400 text-lg">Upload text, code, or files and get a shareable link</p>
+        </div>
+
+        <!-- Upload Type Tabs -->
+        <div class="mb-8 flex justify-center">
+            <div class="inline-flex rounded-lg bg-gray-800 p-1">
+                <button id="textTab" class="px-6 py-2 rounded-md text-sm font-medium bg-blue-600 text-white transition">Text / Code</button>
+                <button id="fileTab" class="px-6 py-2 rounded-md text-sm font-medium text-gray-300 hover:text-white transition">File Upload</button>
+            </div>
+        </div>
+
+        <!-- Text Upload Form -->
+        <div id="textUploadSection" class="bg-gray-800 rounded-lg shadow-xl p-6">
+            <div class="mb-3 flex flex-col sm:flex-row sm:space-x-3 space-y-3 sm:space-y-0">
+                <div class="flex-1">
+                    <label class="block text-sm font-medium text-gray-300 mb-2">Filename (optional)</label>
+                    <input type="text" id="textFilename" placeholder="random name generated" 
+                        class="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm">
+                </div>
+                <div class="w-full sm:w-40">
+                    <label class="block text-sm font-medium text-gray-300 mb-2">Extension</label>
+                    <select id="textExtension" onchange="handleExtensionChange()" class="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 text-sm">
+                        <option value="txt">txt</option>
+                        <option value="md">md</option>
+                        <option value="py">py</option>
+                        <option value="js">js</option>
+                        <option value="go">go</option>
+                        <option value="java">java</option>
+                        <option value="c">c</option>
+                        <option value="cpp">cpp</option>
+                        <option value="html">html</option>
+                        <option value="css">css</option>
+                        <option value="json">json</option>
+                        <option value="xml">xml</option>
+                        <option value="sql">sql</option>
+                        <option value="sh">sh</option>
+                        <option value="yaml">yaml</option>
+                        <option value="rs">rs</option>
+                        <option value="custom">Custom...</option>
+                    </select>
+                </div>
+                <div id="customExtensionDiv" class="w-full sm:w-32 hidden">
+                    <label class="block text-sm font-medium text-gray-300 mb-2">Custom</label>
+                    <input type="text" id="customExtension" placeholder="ext" 
+                        class="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm">
+                </div>
+            </div>
+            
+            <div class="mb-3">
+                <label class="block text-sm font-medium text-gray-300 mb-2">Upload Token</label>
+                <input type="password" id="textUploadToken" placeholder="Enter upload token" 
+                    class="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm">
+            </div>
+
+            <div class="mb-3">
+                <label class="block text-sm font-medium text-gray-300 mb-2">Content</label>
+                <textarea id="textContent" rows="10" placeholder="Paste your text or code here..."
+                    class="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent font-mono text-sm resize-y min-h-[200px] max-h-[500px] overflow-auto"></textarea>
+            </div>
+
+            <button onclick="uploadText()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2.5 px-6 rounded-lg transition duration-200">
+                Upload Text
+            </button>
+
+            <!-- Success Display for Text -->
+            <div id="textSuccessBox" class="hidden mt-4 p-4 bg-gray-700 rounded-lg border border-green-500">
+                <div class="flex items-center mb-3">
+                    <svg class="h-5 w-5 text-green-400 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                    <span class="text-green-400 font-semibold">Upload Successful!</span>
+                </div>
+                <div class="flex flex-col sm:flex-row space-y-2 sm:space-y-0 sm:space-x-2">
+                    <input type="text" id="textUploadURL" readonly class="flex-1 px-3 py-2 bg-gray-800 border border-gray-600 rounded text-blue-400 font-mono text-sm">
+                    <div class="flex space-x-2">
+                        <button onclick="copyTextURL()" id="copyTextBtn" class="relative flex-1 sm:flex-none px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition text-sm">
+                            Copy
+                        </button>
+                        <a id="textViewLink" href="#" target="_blank" class="flex-1 sm:flex-none px-4 py-2 bg-gray-600 hover:bg-gray-500 text-white rounded-lg transition text-sm inline-block text-center">
+                            View
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- File Upload Form -->
+        <div id="fileUploadSection" class="bg-gray-800 rounded-lg shadow-xl p-6 hidden">
+            <div class="mb-3">
+                <label class="block text-sm font-medium text-gray-300 mb-2">Upload Token</label>
+                <input type="password" id="fileUploadToken" placeholder="Enter upload token" 
+                    class="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm">
+            </div>
+
+            <div id="dropZone" class="border-2 border-dashed border-gray-600 rounded-lg p-8 text-center cursor-pointer hover:border-blue-500 transition mb-3">
+                <svg class="mx-auto h-10 w-10 text-gray-400" stroke="currentColor" fill="none" viewBox="0 0 48 48">
+                    <path d="M28 8H12a4 4 0 00-4 4v20m32-12v8m0 0v8a4 4 0 01-4 4H12a4 4 0 01-4-4v-4m32-4l-3.172-3.172a4 4 0 00-5.656 0L28 28M8 32l9.172-9.172a4 4 0 015.656 0L28 28m0 0l4 4m4-24h8m-4-4v8m-12 4h.02" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+                <p class="mt-3 text-base text-gray-300">Drop files here or click to browse</p>
+                <p class="mt-1 text-sm text-gray-500">Maximum file size: 100MB</p>
+                <input type="file" id="fileInput" class="hidden">
+            </div>
+
+            <div id="fileInfo" class="hidden mb-3 p-3 bg-gray-700 rounded-lg">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center space-x-3">
+                        <svg class="h-7 w-7 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                        </svg>
+                        <div>
+                            <p id="fileName" class="font-medium text-sm"></p>
+                            <p id="fileSize" class="text-xs text-gray-400"></p>
+                        </div>
+                    </div>
+                    <button onclick="clearFile()" class="text-red-400 hover:text-red-300">
+                        <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                        </svg>
+                    </button>
+                </div>
+                <div id="progressBar" class="hidden mt-3">
+                    <div class="bg-gray-600 rounded-full h-2">
+                        <div id="progressFill" class="bg-blue-600 h-2 rounded-full transition-all duration-300" style="width: 0%"></div>
+                    </div>
+                </div>
+            </div>
+
+            <button onclick="uploadFile()" id="uploadFileBtn" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2.5 px-6 rounded-lg transition duration-200 disabled:opacity-50 disabled:cursor-not-allowed" disabled>
+                Upload File
+            </button>
+
+            <!-- Success Display for File -->
+            <div id="fileSuccessBox" class="hidden mt-4 p-4 bg-gray-700 rounded-lg border border-green-500">
+                <div class="flex items-center mb-3">
+                    <svg class="h-5 w-5 text-green-400 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                    <span class="text-green-400 font-semibold">Upload Successful!</span>
+                </div>
+                <div class="flex flex-col sm:flex-row space-y-2 sm:space-y-0 sm:space-x-2">
+                    <input type="text" id="fileUploadURL" readonly class="flex-1 px-3 py-2 bg-gray-800 border border-gray-600 rounded text-blue-400 font-mono text-sm">
+                    <div class="flex space-x-2">
+                        <button onclick="copyFileURL()" id="copyFileBtn" class="relative flex-1 sm:flex-none px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition text-sm">
+                            Copy
+                        </button>
+                        <a id="fileViewLink" href="#" target="_blank" class="flex-1 sm:flex-none px-4 py-2 bg-gray-600 hover:bg-gray-500 text-white rounded-lg transition text-sm inline-block text-center">
+                            View
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <script>
+        // Load saved token from localStorage
+        document.addEventListener('DOMContentLoaded', () => {
+            const savedToken = localStorage.getItem('uploadToken');
+            if (savedToken) {
+                document.getElementById('textUploadToken').value = savedToken;
+                document.getElementById('fileUploadToken').value = savedToken;
+            }
+        });
+
+        // Handle custom extension toggle
+        function handleExtensionChange() {
+            const select = document.getElementById('textExtension');
+            const customDiv = document.getElementById('customExtensionDiv');
+            if (select.value === 'custom') {
+                customDiv.classList.remove('hidden');
+                document.getElementById('customExtension').focus();
+            } else {
+                customDiv.classList.add('hidden');
+            }
+        }
+
+        // Tab switching
+        const textTab = document.getElementById('textTab');
+        const fileTab = document.getElementById('fileTab');
+        const textSection = document.getElementById('textUploadSection');
+        const fileSection = document.getElementById('fileUploadSection');
+
+        textTab.addEventListener('click', () => {
+            textTab.classList.add('bg-blue-600', 'text-white');
+            textTab.classList.remove('text-gray-300');
+            fileTab.classList.remove('bg-blue-600', 'text-white');
+            fileTab.classList.add('text-gray-300');
+            textSection.classList.remove('hidden');
+            fileSection.classList.add('hidden');
+            // Hide success boxes when switching tabs
+            document.getElementById('textSuccessBox').classList.add('hidden');
+            document.getElementById('fileSuccessBox').classList.add('hidden');
+        });
+
+        fileTab.addEventListener('click', () => {
+            fileTab.classList.add('bg-blue-600', 'text-white');
+            fileTab.classList.remove('text-gray-300');
+            textTab.classList.remove('bg-blue-600', 'text-white');
+            textTab.classList.add('text-gray-300');
+            fileSection.classList.remove('hidden');
+            textSection.classList.add('hidden');
+            // Hide success boxes when switching tabs
+            document.getElementById('textSuccessBox').classList.add('hidden');
+            document.getElementById('fileSuccessBox').classList.add('hidden');
+        });
+
+        // File upload
+        const dropZone = document.getElementById('dropZone');
+        const fileInput = document.getElementById('fileInput');
+        const fileInfo = document.getElementById('fileInfo');
+        const uploadFileBtn = document.getElementById('uploadFileBtn');
+        let selectedFile = null;
+
+        dropZone.addEventListener('click', () => fileInput.click());
+
+        dropZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropZone.classList.add('border-blue-500', 'bg-gray-700');
+        });
+
+        dropZone.addEventListener('dragleave', () => {
+            dropZone.classList.remove('border-blue-500', 'bg-gray-700');
+        });
+
+        dropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropZone.classList.remove('border-blue-500', 'bg-gray-700');
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                handleFileSelect(files[0]);
+            }
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                handleFileSelect(e.target.files[0]);
+            }
+        });
+
+        function handleFileSelect(file) {
+            selectedFile = file;
+            document.getElementById('fileName').textContent = file.name;
+            document.getElementById('fileSize').textContent = formatBytes(file.size);
+            fileInfo.classList.remove('hidden');
+            uploadFileBtn.disabled = false;
+        }
+
+        function clearFile() {
+            selectedFile = null;
+            fileInput.value = '';
+            fileInfo.classList.add('hidden');
+            uploadFileBtn.disabled = true;
+        }
+
+        function formatBytes(bytes) {
+            if (bytes === 0) return '0 Bytes';
+            const k = 1024;
+            const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return Math.round(bytes / Math.pow(k, i) * 100) / 100 + ' ' + sizes[i];
+        }
+
+        async function uploadText() {
+            const content = document.getElementById('textContent').value;
+            const filename = document.getElementById('textFilename').value;
+            const token = document.getElementById('textUploadToken').value;
+            let extension = document.getElementById('textExtension').value;
+
+            // Handle custom extension
+            if (extension === 'custom') {
+                const customExt = document.getElementById('customExtension').value.trim();
+                if (!customExt) {
+                    alert('Please enter a custom extension');
+                    return;
+                }
+                extension = customExt.replace(/^\./, ''); // Remove leading dot if present
+            }
+
+            if (!content.trim()) {
+                alert('Please enter some content');
+                return;
+            }
+
+            try {
+                const response = await fetch('/upload/text', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ content, filename, extension, token })
+                });
+
+                const data = await response.json();
+                if (data.success) {
+                    // Save token to localStorage on successful upload
+                    if (token) {
+                        localStorage.setItem('uploadToken', token);
+                    }
+                    showTextSuccess(data.url);
+                    document.getElementById('textContent').value = '';
+                    document.getElementById('textFilename').value = '';
+                    document.getElementById('textExtension').value = 'txt';
+                    document.getElementById('customExtensionDiv').classList.add('hidden');
+                } else {
+                    alert('Upload failed: ' + (data.message || 'Unknown error'));
+                }
+            } catch (error) {
+                alert('Upload failed: ' + error.message);
+            }
+        }
+
+        async function uploadFile() {
+            if (!selectedFile) return;
+
+            const token = document.getElementById('fileUploadToken').value;
+            const formData = new FormData();
+            formData.append('file', selectedFile);
+            formData.append('token', token);
+
+            const progressBar = document.getElementById('progressBar');
+            const progressFill = document.getElementById('progressFill');
+            progressBar.classList.remove('hidden');
+
+            try {
+                const xhr = new XMLHttpRequest();
+                
+                xhr.upload.addEventListener('progress', (e) => {
+                    if (e.lengthComputable) {
+                        const percent = (e.loaded / e.total) * 100;
+                        progressFill.style.width = percent + '%';
+                    }
+                });
+
+                xhr.addEventListener('load', () => {
+                    if (xhr.status === 200) {
+                        const data = JSON.parse(xhr.responseText);
+                        if (data.success) {
+                            // Save token to localStorage on successful upload
+                            if (token) {
+                                localStorage.setItem('uploadToken', token);
+                            }
+                            showFileSuccess(data.url);
+                            clearFile();
+                            progressBar.classList.add('hidden');
+                            progressFill.style.width = '0%';
+                        } else {
+                            alert('Upload failed: ' + (data.message || 'Unknown error'));
+                        }
+                    } else {
+                        alert('Upload failed');
+                    }
+                });
+
+                xhr.open('POST', '/upload/file');
+                xhr.send(formData);
+            } catch (error) {
+                alert('Upload failed: ' + error.message);
+            }
+        }
+
+        function showTextSuccess(url) {
+            const fullURL = window.location.origin + url;
+            document.getElementById('textUploadURL').value = fullURL;
+            document.getElementById('textViewLink').href = url;
+            document.getElementById('textSuccessBox').classList.remove('hidden');
+        }
+
+        function showFileSuccess(url) {
+            const fullURL = window.location.origin + url;
+            document.getElementById('fileUploadURL').value = fullURL;
+            document.getElementById('fileViewLink').href = url;
+            document.getElementById('fileSuccessBox').classList.remove('hidden');
+        }
+
+        function showCopiedTooltip(buttonId) {
+            const button = document.getElementById(buttonId);
+            const tooltip = document.createElement('div');
+            tooltip.className = 'copied-tooltip show';
+            tooltip.textContent = 'Copied!';
+            button.appendChild(tooltip);
+            
+            setTimeout(() => {
+                tooltip.classList.remove('show');
+                setTimeout(() => tooltip.remove(), 200);
+            }, 300);
+        }
+
+        function copyTextURL() {
+            const urlInput = document.getElementById('textUploadURL');
+            urlInput.select();
+            navigator.clipboard.writeText(urlInput.value).then(() => {
+                showCopiedTooltip('copyTextBtn');
+            }).catch(() => {
+                document.execCommand('copy');
+                showCopiedTooltip('copyTextBtn');
+            });
+        }
+
+        function copyFileURL() {
+            const urlInput = document.getElementById('fileUploadURL');
+            urlInput.select();
+            navigator.clipboard.writeText(urlInput.value).then(() => {
+                showCopiedTooltip('copyFileBtn');
+            }).catch(() => {
+                document.execCommand('copy');
+                showCopiedTooltip('copyFileBtn');
+            });
+        }
+    </script>
+</body>
+</html>
+

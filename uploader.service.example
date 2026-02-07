@@ -1,0 +1,46 @@
+# Systemd Service File for Uploader
+# Place this file in /etc/systemd/system/uploader.service
+# 
+# Setup:
+#   1. Copy this file: sudo cp uploader.service.example /etc/systemd/system/uploader.service
+#   2. Edit paths and user: sudo nano /etc/systemd/system/uploader.service
+#   3. Reload systemd: sudo systemctl daemon-reload
+#   4. Enable service: sudo systemctl enable uploader
+#   5. Start service: sudo systemctl start uploader
+#   6. Check status: sudo systemctl status uploader
+#
+# Commands:
+#   Start:   sudo systemctl start uploader
+#   Stop:    sudo systemctl stop uploader
+#   Restart: sudo systemctl restart uploader
+#   Logs:    sudo journalctl -u uploader -f
+
+[Unit]
+Description=Uploader - Pastebin Application
+After=network.target
+
+[Service]
+Type=simple
+User=www-data
+Group=www-data
+WorkingDirectory=/var/www/uploader
+ExecStart=/var/www/uploader/uploader
+Restart=always
+RestartSec=5
+EnvironmentFile=/var/www/uploader/.env
+
+# Security hardening (optional)
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/www/uploader/uploads /var/www/uploader/uploader
+
+# Logging
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=uploader
+
+[Install]
+WantedBy=multi-user.target
+

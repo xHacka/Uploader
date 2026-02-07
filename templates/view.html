@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{.Upload.Filename}} - Uploader</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+    <style>
+        .copied-tooltip {
+            position: absolute;
+            top: -30px;
+            left: 50%;
+            transform: translateX(-50%);
+            background-color: #10b981;
+            color: white;
+            padding: 4px 12px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 600;
+            white-space: nowrap;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.2s;
+        }
+        .copied-tooltip.show {
+            opacity: 1;
+        }
+        .copied-tooltip::after {
+            content: '';
+            position: absolute;
+            bottom: -4px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 0;
+            height: 0;
+            border-left: 4px solid transparent;
+            border-right: 4px solid transparent;
+            border-top: 4px solid #10b981;
+        }
+    </style>
+</head>
+<body class="bg-gray-900 text-gray-100 min-h-screen">
+    <nav class="bg-gray-800 border-b border-gray-700">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <div class="flex items-center">
+                    <a href="/" class="text-2xl font-bold text-blue-400">📤 Uploader</a>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <a href="/mine" class="text-gray-300 hover:text-white px-3 py-2 rounded-md text-sm font-medium">My Uploads</a>
+                    <a href="/admin/login" class="text-gray-300 hover:text-white px-3 py-2 rounded-md text-sm font-medium">Admin</a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <main class="max-w-6xl mx-auto px-4 py-8">
+        <div class="bg-gray-800 rounded-lg shadow-xl overflow-hidden">
+            <!-- Header -->
+            <div class="border-b border-gray-700 p-4 sm:p-6">
+                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                    <div class="flex-1 min-w-0">
+                        <h1 class="text-xl sm:text-2xl font-bold text-white mb-2 break-words">{{.Upload.Filename}}</h1>
+                        <div class="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4 text-sm text-gray-400">
+                            <span class="flex items-center">👁 {{.Upload.Views}} views</span>
+                            <span class="flex items-center">📅 {{.Upload.CreatedAt.Format "Jan 02, 2006 15:04"}}</span>
+                            <span class="flex items-center">📦 {{.Upload.Size}} bytes</span>
+                        </div>
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                        <a href="{{.RawURL}}" class="flex-1 sm:flex-none text-center bg-gray-700 hover:bg-gray-600 text-white px-4 py-2 rounded-lg transition text-sm">
+                            Raw
+                        </a>
+                        <a href="{{.DownloadURL}}" class="flex-1 sm:flex-none text-center bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg transition text-sm">
+                            Download
+                        </a>
+                        <button onclick="copyContent()" id="copyContentBtn" class="relative flex-1 sm:flex-none bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg transition text-sm">
+                            Copy
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Content -->
+            <div class="p-0">
+                {{if .IsTextFile}}
+                <pre class="p-4 sm:p-6 overflow-auto max-h-[600px] sm:max-h-[800px]"><code id="codeContent" class="language-{{.Upload.FileExtension}} text-xs sm:text-sm">{{.Content}}</code></pre>
+                {{else}}
+                <div class="p-6 text-center">
+                    <svg class="mx-auto h-16 w-16 text-gray-400 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+                    </svg>
+                    <p class="text-gray-400 mb-4">This is a binary file. Use the download button to view it.</p>
+                    <a href="{{.DownloadURL}}" class="inline-block bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-lg transition">
+                        Download File
+                    </a>
+                </div>
+                {{end}}
+            </div>
+        </div>
+
+        <!-- Share Section -->
+        <div class="mt-6 bg-gray-800 rounded-lg shadow-xl p-4 sm:p-6">
+            <h3 class="text-lg font-semibold mb-3">Share this upload</h3>
+            <div class="flex flex-col sm:flex-row gap-3">
+                <input type="text" id="shareURL" value="{{.Upload.StoredFilename}}" readonly 
+                    class="flex-1 px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-gray-300 text-sm">
+                <button onclick="copyShareURL()" id="copyURLBtn" class="relative bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-lg transition text-sm whitespace-nowrap">
+                    Copy URL
+                </button>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // Syntax highlighting
+        {{if .IsTextFile}}
+        document.addEventListener('DOMContentLoaded', () => {
+            hljs.highlightAll();
+        });
+        {{end}}
+
+        function showCopiedTooltip(buttonId) {
+            const button = document.getElementById(buttonId);
+            const tooltip = document.createElement('div');
+            tooltip.className = 'copied-tooltip show';
+            tooltip.textContent = 'Copied!';
+            button.appendChild(tooltip);
+            
+            setTimeout(() => {
+                tooltip.classList.remove('show');
+                setTimeout(() => tooltip.remove(), 200);
+            }, 300);
+        }
+
+        function copyContent() {
+            const content = document.getElementById('codeContent');
+            if (content) {
+                navigator.clipboard.writeText(content.textContent).then(() => {
+                    showCopiedTooltip('copyContentBtn');
+                }).catch(() => {
+                    showCopiedTooltip('copyContentBtn');
+                });
+            }
+        }
+
+        function copyShareURL() {
+            const urlInput = document.getElementById('shareURL');
+            const fullURL = window.location.href;
+            navigator.clipboard.writeText(fullURL).then(() => {
+                showCopiedTooltip('copyURLBtn');
+            }).catch(() => {
+                urlInput.select();
+                document.execCommand('copy');
+                showCopiedTooltip('copyURLBtn');
+            });
+        }
+    </script>
+</body>
+</html>
+

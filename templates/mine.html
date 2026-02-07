@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Uploads - Uploader</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-900 text-gray-100 min-h-screen">
+    <nav class="bg-gray-800 border-b border-gray-700">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <div class="flex items-center">
+                    <a href="/" class="text-2xl font-bold text-blue-400">📤 Uploader</a>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <a href="/mine" class="text-white px-3 py-2 rounded-md text-sm font-medium bg-gray-700">My Uploads</a>
+                    <a href="/admin/login" class="text-gray-300 hover:text-white px-3 py-2 rounded-md text-sm font-medium">Admin</a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <main class="max-w-6xl mx-auto px-4 py-12">
+        <div class="mb-8">
+            <h1 class="text-3xl font-bold mb-2">My Uploads</h1>
+            <p class="text-gray-400">Files uploaded from this browser session</p>
+        </div>
+
+        <div id="uploadsList" class="space-y-4">
+            <div class="text-center py-12">
+                <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500 mx-auto"></div>
+                <p class="mt-4 text-gray-400">Loading uploads...</p>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        async function loadUploads() {
+            try {
+                const response = await fetch('/api/mine');
+                const uploads = await response.json();
+                
+                const container = document.getElementById('uploadsList');
+                
+                if (uploads.length === 0) {
+                    container.innerHTML = `
+                        <div class="text-center py-12 bg-gray-800 rounded-lg">
+                            <svg class="mx-auto h-16 w-16 text-gray-600 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4" />
+                            </svg>
+                            <p class="text-gray-400 text-lg">No uploads yet</p>
+                            <a href="/" class="inline-block mt-4 bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-lg transition">
+                                Upload Your First File
+                            </a>
+                        </div>
+                    `;
+                    return;
+                }
+
+                container.innerHTML = uploads.map(upload => {
+                    const id = upload.stored_filename.substring(0, upload.stored_filename.lastIndexOf('.')) || upload.stored_filename;
+                    const viewURL = `/v/${id}`;
+                    const date = new Date(upload.created_at).toLocaleDateString('en-US', { 
+                        year: 'numeric', month: 'short', day: 'numeric', 
+                        hour: '2-digit', minute: '2-digit' 
+                    });
+                    const size = formatBytes(upload.size);
+
+                    return `
+                        <div class="bg-gray-800 rounded-lg p-6 hover:bg-gray-750 transition">
+                            <div class="flex items-center justify-between">
+                                <div class="flex-1">
+                                    <h3 class="text-lg font-semibold text-white mb-1">${escapeHtml(upload.filename)}</h3>
+                                    <div class="flex items-center space-x-4 text-sm text-gray-400">
+                                        <span>📅 ${date}</span>
+                                        <span>📦 ${size}</span>
+                                        <span>👁 ${upload.views} views</span>
+                                        <span class="px-2 py-1 bg-gray-700 rounded text-xs">${upload.content_type}</span>
+                                    </div>
+                                </div>
+                                <a href="${viewURL}" class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-lg transition">
+                                    View
+                                </a>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            } catch (error) {
+                document.getElementById('uploadsList').innerHTML = `
+                    <div class="text-center py-12 bg-gray-800 rounded-lg">
+                        <p class="text-red-400">Failed to load uploads</p>
+                    </div>
+                `;
+            }
+        }
+
+        function formatBytes(bytes) {
+            if (bytes === 0) return '0 Bytes';
+            const k = 1024;
+            const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return Math.round(bytes / Math.pow(k, i) * 100) / 100 + ' ' + sizes[i];
+        }
+
+        function escapeHtml(text) {
+            const map = {
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#039;'
+            };
+            return text.replace(/[&<>"']/g, m => map[m]);
+        }
+
+        loadUploads();
+    </script>
+</body>
+</html>
+
