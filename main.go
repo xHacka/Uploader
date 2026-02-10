@@ -59,6 +59,7 @@ func main() {
 	r.HandleFunc("/upload/file", handlers.HandleFileUpload).Methods("POST")
 	r.HandleFunc("/v/{id}", handlers.HandleView).Methods("GET")
 	r.HandleFunc("/raw/{id}", handlers.HandleRaw).Methods("GET")
+	r.HandleFunc("/embed/{id}", handlers.HandleEmbed).Methods("GET")
 	r.HandleFunc("/download/{id}", handlers.HandleDownload).Methods("GET")
 	r.HandleFunc("/api/mine", handlers.HandleMyUploads).Methods("GET")
 
