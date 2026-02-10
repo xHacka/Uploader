@@ -17,6 +17,12 @@ func main() {
 	// Load .env file if it exists (ignore error if file doesn't exist)
 	godotenv.Load()
 
+	// Check for CLI subcommands before starting the server
+	if len(os.Args) > 1 {
+		runCLI(os.Args[1:])
+		return
+	}
+
 	// Initialize logger with configured level
 	logLevel := os.Getenv("LOG_LEVEL")
 	if logLevel == "" {
