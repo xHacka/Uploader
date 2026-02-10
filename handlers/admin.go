@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+	"uploader/config"
 	"uploader/logger"
 	"uploader/models"
 
@@ -30,8 +31,9 @@ func HandleAdminDashboard(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Load template
-	tmpl, err := template.ParseFiles("templates/admin.html")
+	tmpl, err := template.ParseFiles(filepath.Join(config.TemplateDir, "admin.html"))
 	if err != nil {
+		logger.Error("Template error (admin): %v", err)
 		http.Error(w, "Template parsing error", http.StatusInternalServerError)
 		return
 	}

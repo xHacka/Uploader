@@ -4,6 +4,8 @@ import (
 	"html/template"
 	"net/http"
 	"os"
+	"path/filepath"
+	"uploader/config"
 	"uploader/logger"
 	"uploader/middleware"
 )
@@ -17,8 +19,9 @@ func HandleAdminLogin(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
-		tmpl, err := template.ParseFiles("templates/login.html")
+		tmpl, err := template.ParseFiles(filepath.Join(config.TemplateDir, "login.html"))
 		if err != nil {
+			logger.Error("Template error (login): %v", err)
 			http.Error(w, "Template error", http.StatusInternalServerError)
 			return
 		}
@@ -50,8 +53,9 @@ func HandleAdminLogin(w http.ResponseWriter, r *http.Request) {
 		logger.Warn("Failed admin login attempt from IP: %s", r.RemoteAddr)
 
 		// Login failed
-		tmpl, err := template.ParseFiles("templates/login.html")
+		tmpl, err := template.ParseFiles(filepath.Join(config.TemplateDir, "login.html"))
 		if err != nil {
+			logger.Error("Template error (login): %v", err)
 			http.Error(w, "Template error", http.StatusInternalServerError)
 			return
 		}

@@ -4,7 +4,9 @@ import (
 	"html/template"
 	"net/http"
 	"os"
+	"path/filepath"
 	"strings"
+	"uploader/config"
 	"uploader/handlers"
 	"uploader/logger"
 	"uploader/middleware"
@@ -13,6 +15,21 @@ import (
 	"github.com/gorilla/mux"
 	"github.com/joho/godotenv"
 )
+
+func init() {
+	if d := os.Getenv("TEMPLATE_DIR"); d != "" {
+		config.TemplateDir = d
+		return
+	}
+	if execPath, err := os.Executable(); err == nil {
+		execDir := filepath.Dir(execPath)
+		if !strings.Contains(execDir, "go-build") {
+			config.TemplateDir = filepath.Join(execDir, "templates")
+			return
+		}
+	}
+	config.TemplateDir = "templates"
+}
 
 func main() {
 	// Load .env file if it exists (ignore error if file doesn't exist)
@@ -122,8 +139,9 @@ func getMaxFileSizeMB() string {
 
 // handleIndex serves the main upload page
 func handleIndex(w http.ResponseWriter, r *http.Request) {
-	tmpl, err := template.ParseFiles("templates/index.html")
+	tmpl, err := template.ParseFiles(filepath.Join(config.TemplateDir, "index.html"))
 	if err != nil {
+		logger.Error("Template error (index): %v", err)
 		http.Error(w, "Template error", http.StatusInternalServerError)
 		return
 	}
@@ -132,8 +150,9 @@ func handleIndex(w http.ResponseWriter, r *http.Request) {
 
 // handleMyUploadsPage serves the my uploads page
 func handleMyUploadsPage(w http.ResponseWriter, r *http.Request) {
-	tmpl, err := template.ParseFiles("templates/mine.html")
+	tmpl, err := template.ParseFiles(filepath.Join(config.TemplateDir, "mine.html"))
 	if err != nil {
+		logger.Error("Template error (mine): %v", err)
 		http.Error(w, "Template error", http.StatusInternalServerError)
 		return
 	}

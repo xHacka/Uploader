@@ -10,6 +10,7 @@ import (
 	"strings"
 	"unicode"
 	"unicode/utf8"
+	"uploader/config"
 	"uploader/logger"
 	"uploader/models"
 
@@ -64,8 +65,9 @@ func HandleView(w http.ResponseWriter, r *http.Request) {
 	mimeType := getMimeType(ext)
 
 	// Load and render template
-	tmpl, err := template.ParseFiles("templates/view.html")
+	tmpl, err := template.ParseFiles(filepath.Join(config.TemplateDir, "view.html"))
 	if err != nil {
+		logger.Error("Template error (view): %v", err)
 		http.Error(w, "Template error", http.StatusInternalServerError)
 		return
 	}
