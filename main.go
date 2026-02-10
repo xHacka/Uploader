@@ -4,6 +4,7 @@ import (
 	"html/template"
 	"net/http"
 	"os"
+	"strings"
 	"uploader/handlers"
 	"uploader/logger"
 	"uploader/middleware"
@@ -17,11 +18,17 @@ func main() {
 	// Load .env file if it exists (ignore error if file doesn't exist)
 	godotenv.Load()
 
-	// Check for CLI subcommands before starting the server
+	// Check for CLI subcommands (upload, help) before starting the server
 	if len(os.Args) > 1 {
-		runCLI(os.Args[1:])
-		return
+		switch os.Args[1] {
+		case "upload", "u", "help", "--help", "-h":
+			runCLI(os.Args[1:])
+			return
+		}
 	}
+
+	// Parse server flags (e.g. --token)
+	serverFlags := parseServerArgs(os.Args[1:])
 
 	// Initialize logger with configured level
 	logLevel := os.Getenv("LOG_LEVEL")
@@ -45,6 +52,19 @@ func main() {
 		logger.Fatal("Failed to initialize database: %v", err)
 	}
 	logger.Info("Database initialized successfully")
+
+	// Set upload token if provided via CLI flag or env
+	if tokenFlag := serverFlags["token"]; tokenFlag != "" {
+		if err := models.SetUploadToken(tokenFlag); err != nil {
+			logger.Fatal("Failed to set upload token: %v", err)
+		}
+		logger.Info("Upload token set from CLI flag")
+	} else if envToken := os.Getenv("UPLOAD_TOKEN"); envToken != "" {
+		if err := models.SetUploadToken(envToken); err != nil {
+			logger.Fatal("Failed to set upload token: %v", err)
+		}
+		logger.Info("Upload token set from UPLOAD_TOKEN env")
+	}
 
 	// Initialize session store
 	middleware.InitSessionStore()
@@ -82,6 +102,7 @@ func main() {
 	logger.Info("=================================================")
 	logger.Info("Server starting on http://localhost:%s", port)
 	logger.Info("Admin password: %s", getAdminPassword())
+	logger.Info("Upload token: %s", getUploadTokenDisplay())
 	logger.Info("Max file size: %s MB", getMaxFileSizeMB())
 	logger.Info("=================================================")
 
@@ -126,4 +147,31 @@ func getAdminPassword() string {
 		return "admin123 (default)"
 	}
 	return password
+}
+
+// getUploadTokenDisplay returns the current upload token for display at startup
+func getUploadTokenDisplay() string {
+	token, err := models.GetUploadToken()
+	if err != nil || token == "" {
+		return "(not set - all uploads allowed)"
+	}
+	return token
+}
+
+// parseServerArgs parses server-level flags like --token from CLI args
+func parseServerArgs(args []string) map[string]string {
+	flags := make(map[string]string)
+	for i := 0; i < len(args); i++ {
+		arg := args[i]
+		switch {
+		case (arg == "--token" || arg == "-t") && i+1 < len(args):
+			flags["token"] = args[i+1]
+			i++
+		case strings.HasPrefix(arg, "--token="):
+			flags["token"] = strings.TrimPrefix(arg, "--token=")
+		case strings.HasPrefix(arg, "-t="):
+			flags["token"] = strings.TrimPrefix(arg, "-t=")
+		}
+	}
+	return flags
 }
